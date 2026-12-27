@@ -30,7 +30,7 @@ API_ID = int(require_env("API_ID"))
 API_HASH = require_env("API_HASH")
 SESSION_STRING = require_env("SESSION_STRING")
 EXTRA_SOURCE = int(require_env("EXTRA_SOURCE_CHAT_ID"))
-TARGET_CHAT = int(require_env("TARGET_CHAT_ID"))  # mənbə qrupu və ya hədəf kanal
+TARGET_CHAT = int(require_env("TARGET_CHAT_ID"))
 
 client = TelegramClient(
     StringSession(SESSION_STRING),
@@ -48,7 +48,6 @@ async def on_extra_source(event):
     text = event.message.raw_text or ""
     log.info("Mətn: %s", text[:100])
 
-    # Mesajı hədəfə yönləndir
     try:
         await client.forward_messages(TARGET_CHAT, event.message)
         log.info("✅ Yönləndirildi: %s → %s", EXTRA_SOURCE, TARGET_CHAT)
