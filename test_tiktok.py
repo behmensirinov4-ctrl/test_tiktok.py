@@ -7,6 +7,7 @@ from TikTokLive import TikTokLiveClient
 from TikTokLive.events import (
     ConnectEvent, DisconnectEvent, CommentEvent, GiftEvent, EnvelopeEvent
 )
+from TikTokLive.client.web.web_settings import WebDefaults
 from telegram import Bot
 
 logging.basicConfig(
@@ -16,17 +17,26 @@ logging.basicConfig(
 )
 log = logging.getLogger("tiktok_bot")
 
+# ---------------------------------------------------------------- Konfiqurasiya
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 TARGET_CHAT_ID = os.getenv("TARGET_CHAT_ID", "").strip()
+EULER_API_KEY = os.getenv("EULER_API_KEY", "").strip()
 USERS = [u.strip().lstrip("@") for u in os.getenv("TIKTOK_USERS", "").split(",") if u.strip()]
 
 if not BOT_TOKEN or not TARGET_CHAT_ID or not USERS:
     log.error("BOT_TOKEN, TARGET_CHAT_ID, TIKTOK_USERS mütləqdir")
     sys.exit(1)
 
+if EULER_API_KEY:
+    WebDefaults.tiktok_sign_api_key = EULER_API_KEY
+    log.info("Euler Stream API açarı təyin edildi")
+else:
+    log.warning("EULER_API_KEY yoxdur, anonim limitlər tətbiq olunacaq")
+
 bot = Bot(token=BOT_TOKEN)
 
 
+# ---------------------------------------------------------------- Telegram
 async def send_to_telegram(text: str, url: str = None):
     try:
         markup = None
@@ -42,6 +52,7 @@ async def send_to_telegram(text: str, url: str = None):
         log.error("Telegram xətası: %s", e)
 
 
+# ---------------------------------------------------------------- TikTok izləmə
 async def watch_user(username: str):
     client = TikTokLiveClient(unique_id=username)
 
@@ -80,6 +91,7 @@ async def watch_user(username: str):
         log.error("❌ @%s xəta: %s", username, e)
 
 
+# ---------------------------------------------------------------- Health server
 async def handle_http(reader, writer):
     try:
         await reader.read(1024)
@@ -91,15 +103,27 @@ async def handle_http(reader, writer):
         writer.close()
 
 
-async def main():
+async def start_health_server():
     port = int(os.getenv("PORT", "10000"))
     await asyncio.start_server(handle_http, "0.0.0.0", port)
     log.info("Health server port=%s", port)
+
+
+# ---------------------------------------------------------------- Main
+async def main():
+    await start_health_server()
     log.info("İzlənəcək hesablar: %s", USERS)
 
-    tasks = [asyncio.create_task(watch_user(u)) for u in USERS]
+    tasks = []
+    for u in USERS:
+        tasks.append(asyncio.create_task(watch_user(u)))
+        await asyncio.sleep(2)  # hesablar arasında 2 saniyə fasilə
+
     await asyncio.gather(*tasks)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass
