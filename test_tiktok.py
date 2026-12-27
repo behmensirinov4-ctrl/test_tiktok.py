@@ -55,7 +55,6 @@ async def watch_user(username: str):
 
     @client.on(CommentEvent)
     async def on_comment(event: CommentEvent):
-        # Şərhləri logda göstər (sandıq yoxlamaq üçün)
         text = getattr(event, "comment", "") or ""
         if "box" in text.lower() or "sandıq" in text.lower() or "çanta" in text.lower():
             log.info("💬 @%s: %s", username, text)
@@ -75,7 +74,8 @@ async def watch_user(username: str):
         await send_to_telegram(text, url)
 
     try:
-        await client.run()
+        await client.start()
+        await client.run_until_disconnected()
     except Exception as e:
         log.error("❌ @%s xəta: %s", username, e)
 
