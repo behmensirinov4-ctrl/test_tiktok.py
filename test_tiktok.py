@@ -79,14 +79,7 @@ async def start_health_server():
 async def main():
     await start_health_server()
     log.info("🔍 @%s yoxlanılır...", USERNAME)
-
-    while True:
-        try:
-            await client.start()
-        except Exception as e:
-            log.error("❌ Xəta: %s", e)
-        log.info("60 saniyə sonra yenidən cəhd...")
-        await asyncio.sleep(60)
+    await client.run()
 
 
 if __name__ == "__main__":
