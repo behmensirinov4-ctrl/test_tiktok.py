@@ -1,5 +1,6 @@
 """
-Test: Userbot başqa qrupdan mesajı götürüb mənbə qrupuna yönləndirə bilirmi?
+Test: Userbot başqa qrupdan mesajı götürüb mənbə qrupuna yönləndirir.
+Protected kanal xətası olmadan, send_message ilə.
 """
 
 import asyncio
@@ -46,11 +47,14 @@ client = TelegramClient(
 async def on_extra_source(event):
     log.info("Mesaj gəldi: id=%s", event.message.id)
     text = event.message.raw_text or ""
-    log.info("Mətn: %s", text[:100])
+    log.info("Mətn: %s", text[:200])
+    if not text:
+        return
 
     try:
-        await client.forward_messages(TARGET_CHAT, event.message)
-        log.info("✅ Yönləndirildi: %s → %s", EXTRA_SOURCE, TARGET_CHAT)
+        # forward_messages əvəzinə send_message
+        await client.send_message(TARGET_CHAT, text)
+        log.info("✅ Göndərildi: %s → %s", EXTRA_SOURCE, TARGET_CHAT)
     except Exception as e:
         log.error("❌ Xəta: %s", e)
 
